@@ -2,5 +2,10 @@
   "postsPerWriter": 1,
   "excerptLength": 220,
   "showImages": true,
-  "sources": []
+  "sources": [
+    {
+      "url": "https://substack.com/@rickrubin",
+      "platform": "Substack"
+    }
+  ]
 }
