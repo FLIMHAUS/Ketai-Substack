@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading · Settings</title>
+<style>
+  :root { --bg: #fff; --fg: #111; --muted: #6b6b6b; --line: #e6e6e6; --soft: #f6f6f6; }
+  body.dark { --bg: #0b0b0b; --fg: #f2f2f2; --muted: #9a9a9a; --line: #262626; --soft: #151515; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-family: Georgia, serif; font-size: 28px; margin: 0 0 4px; font-weight: 700; }
+  h2 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 34px 0 10px; font-weight: 600; }
+  p.help { color: var(--muted); font-size: 13.5px; margin: 6px 0 12px; }
+  a { color: inherit; }
+  input[type=text], input[type=password], textarea, select { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--fg); }
+  textarea { min-height: 90px; resize: vertical; }
+  .line { display: flex; gap: 8px; }
+  .line > * { flex: 1; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; padding: 9px 14px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); }
+  button.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+  button.ghost:hover, button.ghost:focus { border-color: var(--fg); outline: none; }
+  button:disabled { opacity: .5; cursor: default; }
+  .flex { flex: none; }
+  ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  li .nm { flex: 1; min-width: 0; }
+  li .nm b { display: block; font-weight: 600; }
+  li .nm span { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+  .x { background: none; border: 0; color: var(--muted); padding: 4px 8px; font-size: 18px; line-height: 1; }
+  .x:hover, .x:focus { color: var(--fg); outline: none; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .opts label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .chk { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+  .actions { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); margin-top: 30px; padding: 12px 0; display: flex; gap: 8px; align-items: center; }
+  #msg { font-size: 13px; color: var(--muted); flex: 1; }
+  #msg.err { color: #c00; }
+  .hide { display: none !important; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .top { display: flex; align-items: baseline; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Settings</h1><a href="./">&larr; Back to reading</a></div>
+  <p class="help">Changes are saved to your GitHub repo. The feed updates by itself every hour, and right after you save.</p>
+
+  <section id="connect">
+    <h2>Connect to GitHub</h2>
+    <p class="help">Paste a GitHub <b>fine-grained token</b> for this repo only, with <b>Contents: Read and write</b> and <b>Actions: Read and write</b>. It's stored only in this browser on this laptop.</p>
+    <div class="line" style="margin-bottom:8px">
+      <input id="repo" type="text" placeholder="yourname/reading">
+    </div>
+    <div class="line">
+      <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
+      <button id="connectBtn" class="flex" type="button">Connect</button>
+    </div>
+  </section>
+
+  <section id="editor" class="hide">
+    <h2>Writers</h2>
+    <p class="help">Paste a Substack or Medium link, e.g. <code>name.substack.com</code>, <code>medium.com/@name</code> or <code>@name</code>. Paste several at once, one per line.</p>
+    <div class="line">
+      <textarea id="addBox" placeholder="https://name.substack.com&#10;@medium-writer"></textarea>
+    </div>
+    <div style="margin:8px 0 14px"><button id="addBtn" class="ghost" type="button">Add writers</button></div>
+    <ul id="writers"></ul>
+
+    <h2>Display</h2>
+    <div class="opts">
+      <div><label for="perWriter">Posts per writer</label>
+        <select id="perWriter"><option value="1">Latest only</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select></div>
+      <div><label for="excerpt">Preview length</label>
+        <select id="excerpt"><option value="0">No preview</option><option value="140">Short</option><option value="220">Medium</option><option value="320">Long</option></select></div>
+    </div>
+    <label class="chk"><input id="images" type="checkbox"> Show cover images (black &amp; white)</label>
+
+    <h2>Paid Substacks</h2>
+    <p class="help">For paid subscriptions, Substack gives you a private feed link (in the publication's settings: <i>Get private RSS feed</i>). Treat it like a password: don't add it above. Instead, in your repo go to <b>Settings &rarr; Secrets and variables &rarr; Actions &rarr; New repository secret</b>, name it <code>PRIVATE_FEEDS</code> and paste the links, one per line. The site will only show the title and a short preview, and link to the post.</p>
+
+    <h2>Last update</h2>
+    <p class="help" id="runInfo">&mdash;</p>
+
+    <div class="actions">
+      <span id="msg"></span>
+      <button id="updateBtn" class="ghost" type="button">Update now</button>
+      <button id="saveBtn" type="button">Save</button>
+    </div>
+    <p class="help" style="margin-top:20px"><a href="#" id="forget">Disconnect this laptop</a></p>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var API = "https://api.github.com";
+  var cfg = null, sha = null, dirty = false;
+  function el(id) { return document.getElementById(id); }
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.appendChild(document.createTextNode(text)); return e; }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function msg(t, bad) { el("msg").textContent = t || ""; el("msg").className = bad ? "err" : ""; }
+
+  // same theme as the reader
+  try { var th = JSON.parse(localStorage.getItem("rd_theme")); if (th === "dark" || (!th && matchMedia("(prefers-color-scheme: dark)").matches)) document.body.className = "dark"; } catch (e) {}
+
+  // Guess the repo from the GitHub Pages address
+  (function () {
+    var saved = get("rd_repo");
+    if (saved) { el("repo").value = saved; return; }
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    var seg = location.pathname.split("/").filter(Boolean)[0];
+    if (m && seg && seg.indexOf(".html") < 0) el("repo").value = m[1] + "/" + seg;
+  })();
+
+  function gh(method, path, body) {
+    return fetch(API + "/repos/" + el("repo").value.trim() + path, {
+      method: method,
+      headers: { "Authorization": "Bearer " + get("rd_token"), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      if (r.status === 204) return null;
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error((j && j.message) || ("GitHub error " + r.status));
+        return j;
+      });
+    });
+  }
+  function b64decode(s) { return decodeURIComponent(escape(atob(s.replace(/\n/g, "")))); }
+  function b64encode(s) { return btoa(unescape(encodeURIComponent(s))); }
+
+  // ----- sources -----
+  function normalize(raw) {
+    var u = raw.trim(); if (!u) return null;
+    if (u.charAt(0) === "@") return { url: u, platform: "Medium" };
+    if (!/^https?:\/\//.test(u)) u = "https://" + u;
+    u = u.replace(/\/+$/, "");
+    return { url: u, platform: /medium\.com/.test(u) ? "Medium" : "Substack" };
+  }
+  function label(s) {
+    if (s.name) return s.name;
+    var u = s.url.replace(/^https?:\/\//, "").replace(/\/feed$/, "");
+    var m = u.match(/medium\.com\/(@[^\/]+)/); if (m) return m[1];
+    return u.replace(/\.substack\.com.*$/, "");
+  }
+  function renderWriters() {
+    var ul = el("writers"); ul.innerHTML = "";
+    if (!cfg.sources.length) { var li0 = mk("li"); li0.appendChild(mk("span", "nm", "No writers yet.")); ul.appendChild(li0); }
+    cfg.sources.forEach(function (s, i) {
+      var li = mk("li"), nm = mk("div", "nm");
+      nm.appendChild(mk("b", "", label(s)));
+      nm.appendChild(mk("span", "", s.url));
+      li.appendChild(nm);
+      li.appendChild(mk("span", "tag", s.platform || (/medium/.test(s.url) || s.url.charAt(0) === "@" ? "Medium" : "Substack")));
+      var x = mk("button", "x", "×"); x.type = "button"; x.title = "Remove";
+      x.onclick = function () { cfg.sources.splice(i, 1); changed(); renderWriters(); };
+      li.appendChild(x);
+      ul.appendChild(li);
+    });
+  }
+  function changed() { dirty = true; msg("Unsaved changes"); }
+
+  el("addBtn").onclick = function () {
+    var lines = el("addBox").value.split(/[\n,]+/), added = 0, rejected = false;
+    lines.forEach(function (l) {
+      var s = normalize(l); if (!s) return;
+      if (/\/feed\/private\//.test(s.url)) { rejected = true; return; }
+      var exists = cfg.sources.some(function (o) { return o.url.toLowerCase() === s.url.toLowerCase(); });
+      if (!exists) { cfg.sources.push(s); added++; }
+    });
+    el("addBox").value = "";
+    if (added) { changed(); renderWriters(); }
+    if (rejected) msg("Private paid links weren't added: put them in the PRIVATE_FEEDS secret instead (see below).", true);
+  };
+
+  ["perWriter", "excerpt"].forEach(function (id) { el(id).onchange = changed; });
+  el("images").onchange = changed;
+
+  // ----- connect / load -----
+  function loadConfig() {
+    msg("Loading...");
+    return gh("GET", "/contents/config.json").then(function (j) {
+      sha = j.sha; cfg = JSON.parse(b64decode(j.content));
+      cfg.sources = cfg.sources || [];
+      el("perWriter").value = String(cfg.postsPerWriter || 1);
+      el("excerpt").value = String(cfg.excerptLength === 0 ? 0 : (cfg.excerptLength || 220));
+      el("images").checked = cfg.showImages !== false;
+      renderWriters();
+      el("editor").className = "";
+      msg(""); dirty = false;
+      lastRun();
+    });
+  }
+  el("connectBtn").onclick = function () {
+    var t = el("token").value.trim(); if (t) put("rd_token", t);
+    put("rd_repo", el("repo").value.trim());
+    if (!get("rd_token")) return msg("Paste a token first", true);
+    loadConfig().then(function () { el("token").value = ""; el("connect").className = "hide"; })
+      .catch(function (e) { el("editor").className = "hide"; msg(""); alertConnect(e.message); });
+  };
+  function alertConnect(t) {
+    var p = el("connect").querySelector(".err") || mk("p", "help err"); p.style.color = "#c00";
+    p.textContent = "Couldn't connect: " + t; el("connect").appendChild(p);
+  }
+
+  // ----- save / update -----
+  el("saveBtn").onclick = function () {
+    cfg.postsPerWriter = parseInt(el("perWriter").value, 10);
+    cfg.excerptLength = parseInt(el("excerpt").value, 10);
+    cfg.showImages = el("images").checked;
+    el("saveBtn").disabled = true; msg("Saving...");
+    gh("PUT", "/contents/config.json", {
+      message: "Update reading settings",
+      content: b64encode(JSON.stringify(cfg, null, 2) + "\n"),
+      sha: sha
+    }).then(function (j) {
+      sha = j.content.sha; dirty = false;
+      msg("Saved. The feed is updating — check your phone in a minute or two.");
+      setTimeout(lastRun, 4000);
+    }).catch(function (e) {
+      msg("Couldn't save: " + e.message, true);
+    }).then(function () { el("saveBtn").disabled = false; });
+  };
+  el("updateBtn").onclick = function () {
+    el("updateBtn").disabled = true; msg("Starting update...");
+    gh("POST", "/actions/workflows/update.yml/dispatches", { ref: "main" })
+      .then(function () { msg("Update started — ready in a minute or two."); setTimeout(lastRun, 4000); })
+      .catch(function (e) { msg("Couldn't start update: " + e.message, true); })
+      .then(function () { el("updateBtn").disabled = false; });
+  };
+  function lastRun() {
+    gh("GET", "/actions/workflows/update.yml/runs?per_page=1").then(function (j) {
+      var r = j.workflow_runs && j.workflow_runs[0];
+      if (!r) { el("runInfo").textContent = "No updates have run yet."; return; }
+      var when = new Date(r.updated_at).toLocaleString();
+      var state = r.status !== "completed" ? "Running now…" : (r.conclusion === "success" ? "Last update succeeded" : "Last update failed (" + r.conclusion + ")");
+      el("runInfo").textContent = state + " · " + when;
+      if (r.status !== "completed") setTimeout(lastRun, 8000);
+    }).catch(function () {});
+  }
+
+  el("forget").onclick = function (e) { e.preventDefault(); put("rd_token", null); location.reload(); };
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  if (get("rd_token") && el("repo").value) {
+    loadConfig().then(function () { el("connect").className = "hide"; }).catch(function (e) { alertConnect(e.message); });
+  }
+})();
+</script>
+</body>
+</html>

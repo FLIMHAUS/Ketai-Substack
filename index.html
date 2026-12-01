@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Reading</title>
+<style>
+  :root { --bg: #fff; --fg: #111; --muted: #6b6b6b; --line: #e6e6e6; --hover: #f4f4f4; }
+  body.dark { --bg: #0b0b0b; --fg: #f2f2f2; --muted: #9a9a9a; --line: #222; --hover: #161616; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.45; }
+  a { color: inherit; }
+  button { font-family: inherit; color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 680px; margin: 0 auto; display: flex; align-items: center; padding: 10px 16px; }
+  .brand { flex: 1; font-family: Georgia, "Times New Roman", serif; font-size: 22px; letter-spacing: -.01em; }
+  .icon { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 13px; margin-left: 6px; cursor: pointer; }
+  .icon:focus, .icon:hover { border-color: var(--fg); outline: none; }
+  .tabs { max-width: 680px; margin: 0 auto; display: flex; padding: 0 16px; gap: 18px; font-size: 13px; }
+  .tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 0 8px; color: var(--muted); cursor: pointer; }
+  .tab.on { color: var(--fg); border-color: var(--fg); }
+  .tab:focus { outline: none; color: var(--fg); }
+
+  main { max-width: 680px; margin: 0 auto; padding: 0 16px 40px; }
+  .post { display: block; width: 100%; text-align: left; text-decoration: none; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 18px 0; cursor: pointer; }
+  .post:focus, .post:hover { outline: none; background: var(--hover); box-shadow: -16px 0 0 var(--hover), 16px 0 0 var(--hover); }
+  .meta { display: flex; align-items: center; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+  .meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fg); margin-right: 7px; flex: none; }
+  .meta .who { color: var(--fg); font-weight: 600; margin-right: 6px; }
+  .row { display: flex; gap: 14px; margin-top: 6px; }
+  .txt { flex: 1; min-width: 0; }
+  .title { font-family: Georgia, "Times New Roman", serif; font-size: 20px; line-height: 1.25; font-weight: 700; margin: 0 0 4px; }
+  .ex { color: var(--muted); font-size: 14.5px; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .thumb { flex: none; width: 92px; height: 92px; object-fit: cover; filter: grayscale(1) contrast(1.05); border: 1px solid var(--line); background: var(--hover); }
+  .read .title, .read .ex { opacity: .55; }
+  .read .dot { visibility: hidden; }
+
+  .empty { text-align: center; color: var(--muted); padding: 60px 10px; }
+  .empty b { display: block; color: var(--fg); font-family: Georgia, serif; font-size: 20px; margin-bottom: 6px; }
+  footer { max-width: 680px; margin: 0 auto; padding: 18px 16px 30px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  footer a { color: var(--muted); }
+
+  /* small screens / flip phones */
+  @media (max-width: 360px) {
+    .bar { padding: 8px 10px; } .brand { font-size: 19px; }
+    main, .tabs, footer { padding-left: 10px; padding-right: 10px; }
+    .title { font-size: 17px; } .ex { font-size: 13.5px; -webkit-line-clamp: 2; }
+    .thumb { width: 62px; height: 62px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Reading</div>
+    <button class="icon" id="themeBtn" type="button">Dark</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-f="all" type="button">All</button>
+    <button class="tab" data-f="unread" type="button">Unread</button>
+    <button class="tab" data-f="Substack" type="button">Substack</button>
+    <button class="tab" data-f="Medium" type="button">Medium</button>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<footer>
+  <span id="updated"></span>
+  <a href="settings.html">Settings</a>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var data = { writers: [], posts: [] }, filter = "all";
+  function el(id) { return document.getElementById(id); }
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.appendChild(document.createTextNode(text)); return e; }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+
+  // ----- theme -----
+  function theme() { var t = read("rd_theme", null); if (t) return t; return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  function applyTheme() {
+    var t = theme();
+    document.body.className = t === "dark" ? "dark" : "";
+    el("themeBtn").textContent = t === "dark" ? "Light" : "Dark";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#0b0b0b" : "#ffffff");
+  }
+  el("themeBtn").onclick = function () { store("rd_theme", theme() === "dark" ? "light" : "dark"); applyTheme(); };
+  applyTheme();
+
+  // ----- dates -----
+  function ago(iso) {
+    if (!iso) return "";
+    var d = new Date(iso), s = (Date.now() - d) / 1000;
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + "m ago";
+    if (s < 86400) return Math.round(s / 3600) + "h ago";
+    if (s < 86400 * 7) return Math.round(s / 86400) + "d ago";
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  }
+
+  // ----- render -----
+  var readSet = read("rd_read", {});
+  function writerOf(p) { for (var i = 0; i < data.writers.length; i++) if (data.writers[i].id === p.writer) return data.writers[i]; return { name: p.author, platform: "" }; }
+  function render() {
+    var list = el("list"); list.innerHTML = "";
+    var posts = data.posts.filter(function (p) {
+      var w = writerOf(p);
+      if (filter === "unread") return !readSet[p.link];
+      if (filter === "Substack" || filter === "Medium") return w.platform === filter;
+      return true;
+    });
+    if (!data.writers.length) {
+      var e = mk("div", "empty"); e.appendChild(mk("b", "", "No writers yet"));
+      e.appendChild(document.createTextNode("Add writers on the Settings page (on your laptop)."));
+      list.appendChild(e); return;
+    }
+    if (!posts.length) { var e2 = mk("div", "empty"); e2.appendChild(mk("b", "", "All caught up")); list.appendChild(e2); return; }
+    posts.forEach(function (p) {
+      var w = writerOf(p);
+      var a = mk("a", "post" + (readSet[p.link] ? " read" : ""));
+      a.href = p.link; a.target = "_blank"; a.rel = "noopener";
+      var meta = mk("div", "meta");
+      meta.appendChild(mk("span", "dot"));
+      meta.appendChild(mk("span", "who", w.name));
+      meta.appendChild(mk("span", "", (w.platform ? w.platform + " · " : "") + ago(p.date)));
+      a.appendChild(meta);
+      var row = mk("div", "row"), txt = mk("div", "txt");
+      txt.appendChild(mk("h2", "title", p.title));
+      if (p.excerpt) txt.appendChild(mk("p", "ex", p.excerpt));
+      row.appendChild(txt);
+      if (p.image && read("rd_images", true)) {
+        var im = mk("img", "thumb"); im.loading = "lazy"; im.alt = ""; im.src = p.image;
+        im.onerror = function () { im.parentNode && im.parentNode.removeChild(im); };
+        row.appendChild(im);
+      }
+      a.appendChild(row);
+      a.onclick = function () { readSet[p.link] = Date.now(); store("rd_read", readSet); a.className = "post read"; };
+      list.appendChild(a);
+    });
+  }
+
+  // ----- tabs -----
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () {
+    filter = this.getAttribute("data-f");
+    for (var j = 0; j < tabs.length; j++) tabs[j].className = "tab" + (tabs[j] === this ? " on" : "");
+    render();
+  };
+
+  // ----- keypad / arrow keys: one item at a time -----
+  var navTarget = null, navTimer = null, navLast = 0;
+  document.addEventListener("keydown", function (e) {
+    var c = e.keyCode, up = e.key === "ArrowUp" || c === 38, down = e.key === "ArrowDown" || c === 40;
+    if (!up && !down) return;
+    var now = Date.now(); if (now - navLast < 60) { e.preventDefault(); return; } navLast = now;
+    var items = [el("themeBtn")].concat([].slice.call(document.querySelectorAll(".tab.on, .post")));
+    var from = navTarget || document.activeElement, i = items.indexOf(from);
+    var next = i < 0 ? items[up ? 0 : Math.min(2, items.length - 1)] : items[Math.max(0, Math.min(items.length - 1, i + (up ? -1 : 1)))];
+    if (!next) return;
+    e.preventDefault(); navTarget = next; clearTimeout(navTimer);
+    navTimer = setTimeout(function () {
+      if (document.activeElement !== navTarget) navTarget.focus();
+      var r = navTarget.getBoundingClientRect(), top = document.querySelector("header").offsetHeight + 4;
+      if (r.top < top) window.scrollBy(0, r.top - top - 6); else if (r.bottom > window.innerHeight) window.scrollBy(0, r.bottom - window.innerHeight + 6);
+      if (navTarget === el("themeBtn")) window.scrollTo(0, 0);
+      navTarget = null;
+    }, 40);
+  }, true);
+
+  // ----- load -----
+  function load() {
+    var cached = read("rd_cache", null);
+    if (cached) { data = cached; render(); }
+    var x = new XMLHttpRequest();
+    x.open("GET", "data/feed.json?t=" + Date.now(), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status === 200) {
+        try { data = JSON.parse(x.responseText); store("rd_cache", data); } catch (e) {}
+        el("updated").textContent = data.generatedAt ? "Updated " + ago(data.generatedAt) : "Not updated yet";
+      } else el("updated").textContent = cached ? "Offline · saved copy" : "Couldn't load";
+      render();
+    };
+    x.send();
+  }
+  load();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>
